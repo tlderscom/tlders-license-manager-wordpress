@@ -127,6 +127,7 @@ final class Api {
 			}
 			Store::add_site( (int) $license['id'], $site, $dev );
 		}
+		do_action( 'tlders_lm_request', 'activate', $license, $product, $site, $r );
 		return $this->summary( $license, $product, $site );
 	}
 
@@ -150,6 +151,7 @@ final class Api {
 		if ( $a ) {
 			Store::touch_site( (int) $a['id'] );
 		}
+		do_action( 'tlders_lm_request', 'check', $license, $product, $site, $r );
 		return $this->summary( $license, $product, $site );
 	}
 
@@ -170,13 +172,15 @@ final class Api {
 			return $this->info( $product, '', $res->get_error_message() );
 		}
 		[ $license, $product, $site ] = $res;
+		do_action( 'tlders_lm_request', 'update', $license, $product, $site, $r );
 		$ok = 'active' === Store::state( $license ) && null !== Store::find_site( (int) $license['id'], $site );
 		$package = '';
 		if ( $ok ) {
 			$exp     = time() + 6 * HOUR_IN_SECONDS;
 			$package = add_query_arg( array( 'key' => $license['license_key'], 'site' => $site, 'exp' => $exp, 'sig' => self::sign( $license['license_key'], $site, $exp ) ), rest_url( Plugin::REST_NAMESPACE . '/license/download' ) );
 		}
-		return $this->info( $product, $package, $ok ? '' : __( 'Activate a valid license on this site to get updates.', 'tlders-license-manager' ) );
+		/** Update details for this license and site (TLDers Pro serves beta versions to opted-in licenses). */
+		return apply_filters( 'tlders_lm_update_info', $this->info( $product, $package, $ok ? '' : __( 'Activate a valid license on this site to get updates.', 'tlders-license-manager' ) ), $license, $product, $site, $ok );
 	}
 
 	private function info( array $p, string $package, string $notice ): array {
@@ -203,6 +207,10 @@ final class Api {
 		}
 		$license = Store::by_key( $key );
 		$product = $license ? $this->product( (int) $license['product_id'] ) : null;
+		if ( $license && $product ) {
+			/** The ZIP to serve (TLDers Pro swaps in the beta package for opted-in licenses). */
+			$product['package'] = (string) apply_filters( 'tlders_lm_download_package', (string) $product['package'], $license, $product, $r );
+		}
 		if ( ! $license || ! $product || 'active' !== Store::state( $license ) || '' === (string) $product['package'] ) {
 			return new WP_Error( 'tlders_lm_invalid', __( 'Download not available.', 'tlders-license-manager' ), array( 'status' => 403 ) );
 		}

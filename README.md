@@ -2,7 +2,7 @@
 
 Sell your own WordPress plugins and themes: license keys, site activation limits and expiry, and automatic updates that show up in your customers' **Dashboard → Updates** just like plugins from wordpress.org.
 
-**Requires:** [TLDers Core](https://github.com/tlderscom/tlders-core-wordpress).
+**Requires:** [TLDers Core](https://github.com/tlderscom/tlders-core-wordpress) **0.3.0 or newer**.
 **Requirements:** WordPress 6.5+, PHP 8.0+. WooCommerce is optional.
 
 ## How it works
@@ -75,6 +75,20 @@ Every route lives under `/wp-json/tlders/v1/license/` and is rate limited. Looku
 | `download` | GET | signed link | the ZIP |
 
 Package ZIPs stored in the Media Library are streamed, so their real URL is never revealed. External URLs, such as S3 or a CDN, are redirected to.
+
+## Free and Pro
+Everything above is free and complete. [TLDers Pro](https://tlders.com/) adds:
+- **Renewal reminders:** emails 30 and 7 days before expiry and on the day (days are configurable), with your renewal link (`{key}`, `{product}` and `{email}` are filled in) and an optional discount code.
+- **Customer portal:** `[tlders_license_portal]`. Customers sign in with a link sent to their email (or are signed in already if their WordPress account uses that email). They see their keys, products, expiry and sites, can remove sites, and download the latest version.
+- **Beta channel:** a beta version and ZIP per product. Licenses opted in (by you, or by the customer in the portal) are offered the beta.
+- **Reports:** active sites per product, versions in use (from update checks), renewals due in 30, 60 and 90 days, and licenses by status.
+
+**Hooks** (version 0.2.0):
+- `tlders_lm_product_fields` filters the product fields; `tlders_lm_update_info` and `tlders_lm_download_package` filter update answers and downloads.
+- `tlders_lm_request` runs on activate, check and update with the license, product, site and request; `tlders_lm_license_extra` adds tools to a license screen.
+
+## Your data
+License tables are removed on uninstall only if you choose to delete data. See `uninstall.php`.
 
 ## Install
 Copy this folder to `wp-content/plugins/tlders-license-manager/` (the folder must be named `tlders-license-manager`), or zip it and upload it in **Plugins → Add New → Upload**. Then activate it.

@@ -1,6 +1,7 @@
 <?php
 namespace TLDers\Licenses;
 
+use TLDers\Core\Features;
 use TLDers\Core\Fields;
 use TLDers\Core\Plugin;
 
@@ -31,6 +32,23 @@ final class Module extends \TLDers\Core\Module {
 		return __( 'License Settings', 'tlders-license-manager' );
 	}
 
+	public function free_features(): array {
+		return array(
+			__( 'Licensed products, keys, site limits and expiry', 'tlders-license-manager' ),
+			__( 'Free development sites and signed, expiring update downloads', 'tlders-license-manager' ),
+			__( 'Licenses screen, WooCommerce issuing and the client SDK', 'tlders-license-manager' ),
+		);
+	}
+
+	public function pro_features(): array {
+		return array(
+			'lm.reminders' => array( 'label' => __( 'Renewal reminders', 'tlders-license-manager' ), 'description' => __( 'Emails before a license expires, with a renewal link and optional discount code.', 'tlders-license-manager' ) ),
+			'lm.portal' => array( 'label' => __( 'Customer portal', 'tlders-license-manager' ), 'description' => __( '[tlders_license_portal]: customers sign in by email link to see their licenses, manage sites and download.', 'tlders-license-manager' ) ),
+			'lm.beta' => array( 'label' => __( 'Beta channel', 'tlders-license-manager' ), 'description' => __( 'Beta versions for opted-in licenses.', 'tlders-license-manager' ) ),
+			'lm.reports' => array( 'label' => __( 'License reports', 'tlders-license-manager' ), 'description' => __( 'Active sites, versions in use, renewals due and licenses by status.', 'tlders-license-manager' ) ),
+		);
+	}
+
 	public function settings_fields(): array {
 		return array(
 			'dev_free'    => array( 'type' => 'checkbox', 'label' => __( 'Free development sites', 'tlders-license-manager' ), 'default' => true, 'description' => __( 'localhost, *.local, *.test, staging.* and similar sites don\'t use up an activation.', 'tlders-license-manager' ) ),
@@ -40,17 +58,20 @@ final class Module extends \TLDers\Core\Module {
 	}
 
 	public static function product_fields(): array {
-		return array(
-			'slug'             => array( 'type' => 'string', 'label' => __( 'Plugin slug', 'tlders-license-manager' ), 'help' => __( 'Folder name of your plugin, e.g. my-plugin. The client SDK sends it with every request.', 'tlders-license-manager' ) ),
-			'version'          => array( 'type' => 'string', 'label' => __( 'Latest version', 'tlders-license-manager' ), 'help' => __( 'e.g. 1.4.2. Sites with an older version are offered this update.', 'tlders-license-manager' ) ),
-			'package'          => array( 'type' => 'url', 'label' => __( 'Package (ZIP) URL', 'tlders-license-manager' ), 'public' => false, 'help' => __( 'Upload the ZIP to the Media Library and paste its URL (it is streamed, never revealed), or use an external URL (S3 etc.).', 'tlders-license-manager' ) ),
-			'requires_wp'      => array( 'type' => 'string', 'label' => __( 'Requires WordPress', 'tlders-license-manager' ) ),
-			'requires_php'     => array( 'type' => 'string', 'label' => __( 'Requires PHP', 'tlders-license-manager' ) ),
-			'tested'           => array( 'type' => 'string', 'label' => __( 'Tested up to', 'tlders-license-manager' ) ),
-			'homepage'         => array( 'type' => 'url', 'label' => __( 'Product page', 'tlders-license-manager' ) ),
-			'changelog'        => array( 'type' => 'textarea', 'label' => __( 'Changelog', 'tlders-license-manager' ), 'help' => __( 'Shown in the "View details" popup. One change per line.', 'tlders-license-manager' ) ),
-			'activation_limit' => array( 'type' => 'integer', 'label' => __( 'Sites per license', 'tlders-license-manager' ), 'default' => 1, 'help' => __( 'Default for new licenses. 0 = unlimited.', 'tlders-license-manager' ) ),
-			'duration_days'    => array( 'type' => 'integer', 'label' => __( 'License length (days)', 'tlders-license-manager' ), 'default' => 365, 'help' => __( 'Default for new licenses. 0 = lifetime.', 'tlders-license-manager' ) ),
+		return apply_filters(
+			'tlders_lm_product_fields',
+			array(
+				'slug'             => array( 'type' => 'string', 'label' => __( 'Plugin slug', 'tlders-license-manager' ), 'help' => __( 'Folder name of your plugin, e.g. my-plugin. The client SDK sends it with every request.', 'tlders-license-manager' ) ),
+				'version'          => array( 'type' => 'string', 'label' => __( 'Latest version', 'tlders-license-manager' ), 'help' => __( 'e.g. 1.4.2. Sites with an older version are offered this update.', 'tlders-license-manager' ) ),
+				'package'          => array( 'type' => 'url', 'label' => __( 'Package (ZIP) URL', 'tlders-license-manager' ), 'public' => false, 'help' => __( 'Upload the ZIP to the Media Library and paste its URL (it is streamed, never revealed), or use an external URL (S3 etc.).', 'tlders-license-manager' ) ),
+				'requires_wp'      => array( 'type' => 'string', 'label' => __( 'Requires WordPress', 'tlders-license-manager' ) ),
+				'requires_php'     => array( 'type' => 'string', 'label' => __( 'Requires PHP', 'tlders-license-manager' ) ),
+				'tested'           => array( 'type' => 'string', 'label' => __( 'Tested up to', 'tlders-license-manager' ) ),
+				'homepage'         => array( 'type' => 'url', 'label' => __( 'Product page', 'tlders-license-manager' ) ),
+				'changelog'        => array( 'type' => 'textarea', 'label' => __( 'Changelog', 'tlders-license-manager' ), 'help' => __( 'Shown in the "View details" popup. One change per line.', 'tlders-license-manager' ) ),
+				'activation_limit' => array( 'type' => 'integer', 'label' => __( 'Sites per license', 'tlders-license-manager' ), 'default' => 1, 'help' => __( 'Default for new licenses. 0 = unlimited.', 'tlders-license-manager' ) ),
+				'duration_days'    => array( 'type' => 'integer', 'label' => __( 'License length (days)', 'tlders-license-manager' ), 'default' => 365, 'help' => __( 'Default for new licenses. 0 = lifetime.', 'tlders-license-manager' ) ),
+			)
 		);
 	}
 
@@ -88,6 +109,8 @@ final class Module extends \TLDers\Core\Module {
 			)
 		);
 		Fields::register( Api::PRODUCT, Api::PREFIX, self::product_fields() );
+		// Customer portal: a TLDers Pro feature. Without Pro it outputs nothing.
+		add_shortcode( 'tlders_license_portal', static fn( $atts ) => (string) apply_filters( 'tlders_license_portal_html', '', (array) $atts ) );
 	}
 
 	public function register_routes(): void {
@@ -424,6 +447,17 @@ final class Module extends \TLDers\Core\Module {
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" onsubmit="return confirm(\'' . esc_js( __( 'Delete this license and all its activations?', 'tlders-license-manager' ) ) . '\')"><input type="hidden" name="action" value="tlders_lm_delete"><input type="hidden" name="license" value="' . (int) $l['id'] . '">';
 		wp_nonce_field( 'tlders_lm_delete' );
 		submit_button( __( 'Delete license', 'tlders-license-manager' ), 'delete', 'submit', false );
-		echo '</form>';
+		echo '</form>';		/** TLDers Pro adds per-license tools (beta channel, reminders) here. */
+		do_action( 'tlders_lm_license_extra', $l );
+	}
+
+	protected function render_settings_extra(): void {
+		/** TLDers Pro adds its tools for this plugin here. */
+		do_action( 'tlders_lm_settings_extra', $this );
+		foreach ( array_keys( $this->pro_features() ) as $id ) {
+			if ( ! Features::can_use( $id ) ) {
+				echo Features::locked( $id ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in locked().
+			}
+		}
 	}
 }
