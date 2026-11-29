@@ -7,6 +7,8 @@
  *     require_once __DIR__ . '/includes/class-tlders-license-client.php';
  *     new TLDers_License_Client( array(
  *         'store'   => 'https://your-store.com',  // Site running TLDers License Manager.
+ *         // Or, for a license server of your own that follows the same API:
+ *         // 'api'  => 'https://licenses.example.com/api/license',  // Endpoints are {api}/activate, /deactivate, /check, /update.
  *         'file'    => __FILE__,                  // Your main plugin file.
  *         'slug'    => 'my-plugin',               // Must match the product's slug in the store.
  *         'version' => '1.2.0',                   // Your plugin's current version.
@@ -27,7 +29,7 @@ if ( ! class_exists( 'TLDers_License_Client' ) ) {
 
 	class TLDers_License_Client {
 
-		const CLIENT_VERSION = '1.1.0';
+		const CLIENT_VERSION = '1.2.0';
 
 		/** @var array{store:string,file:string,slug:string,version:string,name:string,menu:bool} */
 		protected $args;
@@ -36,11 +38,13 @@ if ( ! class_exists( 'TLDers_License_Client' ) ) {
 		protected $basename;
 
 		public function __construct( array $args ) {
-			$this->args     = wp_parse_args( $args, array( 'store' => '', 'file' => '', 'slug' => '', 'version' => '0', 'name' => '', 'menu' => true ) );
+			$this->args     = wp_parse_args( $args, array( 'store' => '', 'api' => '', 'file' => '', 'slug' => '', 'version' => '0', 'name' => '', 'menu' => true ) );
 			$this->basename = plugin_basename( $this->args['file'] );
 			$this->args['slug']  = $this->args['slug'] ? $this->args['slug'] : dirname( $this->basename );
 			$this->args['name']  = $this->args['name'] ? $this->args['name'] : $this->args['slug'];
 			$this->args['store'] = untrailingslashit( $this->args['store'] );
+			// Base URL of the license endpoints. Default: a TLDers License Manager store's REST API.
+			$this->args['api'] = untrailingslashit( $this->args['api'] ? $this->args['api'] : ( $this->args['store'] ? $this->args['store'] . '/wp-json/tlders/v1/license' : '' ) );
 
 			add_filter( 'pre_set_site_transient_update_plugins', array( $this, 'inject_update' ) );
 			add_filter( 'plugins_api', array( $this, 'plugin_info' ), 20, 3 );
@@ -125,6 +129,11 @@ if ( ! class_exists( 'TLDers_License_Client' ) ) {
 			return $this->args['store'];
 		}
 
+		/** Base URL of the license endpoints. */
+		public function api() {
+			return $this->args['api'];
+		}
+
 		/* ------------------------------------------------------------------ Updates */
 
 		protected function key( $what ) {
@@ -133,11 +142,11 @@ if ( ! class_exists( 'TLDers_License_Client' ) ) {
 
 		/** @return array|WP_Error */
 		protected function request( $endpoint, array $body = array(), $method = 'GET' ) {
-			if ( '' === $this->args['store'] ) {
+			if ( '' === $this->args['api'] ) {
 				return new WP_Error( 'tlders_lc_store', 'No store URL configured.' );
 			}
 			$body = array_merge( array( 'slug' => $this->args['slug'], 'site' => $this->site(), 'version' => $this->args['version'] ), $body );
-			$url  = $this->args['store'] . '/wp-json/tlders/v1/license/' . $endpoint;
+			$url  = $this->args['api'] . '/' . $endpoint;
 			$opts = array( 'timeout' => 15, 'headers' => array( 'Accept' => 'application/json' ), 'user-agent' => 'TLDers-License-Client/' . self::CLIENT_VERSION . '; ' . home_url() );
 			$res  = 'POST' === $method ? wp_remote_post( $url, $opts + array( 'body' => $body ) ) : wp_remote_get( add_query_arg( array_map( 'rawurlencode', $body ), $url ), $opts );
 			if ( is_wp_error( $res ) ) {

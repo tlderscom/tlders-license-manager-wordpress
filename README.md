@@ -54,6 +54,8 @@ It adds a license page and a "License" link on the Plugins screen. It also handl
 
 `$client->is_valid()` lets you lock premium features if you want to.
 
+To use a license server of your own instead of a License Manager store, pass `'api' => 'https://licenses.example.com/api/license'`. The server must implement the same four endpoints: see the API table below, or the full contract in TLDers Pro's `docs/license-api.md`.
+
 Other public methods:
 - `$client->check()` re-checks the key with the store, for example from a daily cron. Network errors leave the stored status unchanged, and a key the store no longer knows is marked `invalid`.
 - `$client->status()` returns the last known status.
