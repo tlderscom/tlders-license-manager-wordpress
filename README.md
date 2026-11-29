@@ -54,6 +54,13 @@ It adds a license page and a "License" link on the Plugins screen. It also handl
 
 `$client->is_valid()` lets you lock premium features if you want to.
 
+Other public methods:
+- `$client->check()` re-checks the key with the store, for example from a daily cron. Network errors leave the stored status unchanged, and a key the store no longer knows is marked `invalid`.
+- `$client->status()` returns the last known status.
+- `$client->site()` returns the address reported to the store. Change it with the `tlders_license_client_site` filter, for multisite or reverse-proxy setups.
+
+[TLDers Pro](https://tlders.com/) bundles this same file. Keep the copies identical, so there is only one licensing implementation.
+
 ## API
 Every route lives under `/wp-json/tlders/v1/license/` and is rate limited. Lookups with the wrong key are throttled per IP, to stop people guessing keys.
 

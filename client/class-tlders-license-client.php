@@ -27,7 +27,7 @@ if ( ! class_exists( 'TLDers_License_Client' ) ) {
 
 	class TLDers_License_Client {
 
-		const CLIENT_VERSION = '1.0.0';
+		const CLIENT_VERSION = '1.1.0';
 
 		/** @var array{store:string,file:string,slug:string,version:string,name:string,menu:bool} */
 		protected $args;
@@ -76,7 +76,7 @@ if ( ! class_exists( 'TLDers_License_Client' ) ) {
 			$res = $this->request( 'activate', array( 'key' => $key ), 'POST' );
 			if ( ! is_wp_error( $res ) ) {
 				update_option( $this->key( 'key' ), $key, false );
-				update_option( $this->key( 'status' ), $res, false );
+				update_option( $this->key( 'status' ), $res + array( 'checked' => time() ), false );
 				$this->flush();
 			}
 			return $res;
@@ -92,6 +92,39 @@ if ( ! class_exists( 'TLDers_License_Client' ) ) {
 			return $res;
 		}
 
+		/**
+		 * Re-check the license with the store, e.g. once a day. A network failure keeps the last
+		 * known status; a key the store no longer knows is marked invalid.
+		 *
+		 * @return array|WP_Error
+		 */
+		public function check() {
+			$key = $this->license_key();
+			if ( '' === $key ) {
+				return new WP_Error( 'tlders_lc_no_key', 'No license key.' );
+			}
+			$res = $this->request( 'check', array( 'key' => $key ) );
+			if ( is_wp_error( $res ) ) {
+				if ( 'tlders_lm_invalid' === $res->get_error_code() ) {
+					update_option( $this->key( 'status' ), array( 'valid' => false, 'status' => 'invalid', 'activated' => false, 'checked' => time() ), false );
+				}
+				return $res;
+			}
+			$res['checked'] = time();
+			update_option( $this->key( 'status' ), $res, false );
+			return $res;
+		}
+
+		/** This site's address as sent to the store. Filterable for multisite and reverse-proxy setups. */
+		public function site() {
+			return (string) apply_filters( 'tlders_license_client_site', home_url(), $this->args['slug'] );
+		}
+
+		/** The store this client talks to. */
+		public function store() {
+			return $this->args['store'];
+		}
+
 		/* ------------------------------------------------------------------ Updates */
 
 		protected function key( $what ) {
@@ -103,7 +136,7 @@ if ( ! class_exists( 'TLDers_License_Client' ) ) {
 			if ( '' === $this->args['store'] ) {
 				return new WP_Error( 'tlders_lc_store', 'No store URL configured.' );
 			}
-			$body = array_merge( array( 'slug' => $this->args['slug'], 'site' => home_url(), 'version' => $this->args['version'] ), $body );
+			$body = array_merge( array( 'slug' => $this->args['slug'], 'site' => $this->site(), 'version' => $this->args['version'] ), $body );
 			$url  = $this->args['store'] . '/wp-json/tlders/v1/license/' . $endpoint;
 			$opts = array( 'timeout' => 15, 'headers' => array( 'Accept' => 'application/json' ), 'user-agent' => 'TLDers-License-Client/' . self::CLIENT_VERSION . '; ' . home_url() );
 			$res  = 'POST' === $method ? wp_remote_post( $url, $opts + array( 'body' => $body ) ) : wp_remote_get( add_query_arg( array_map( 'rawurlencode', $body ), $url ), $opts );
