@@ -24,7 +24,7 @@ final class Api {
 			'activate'   => array( 'POST', 'activate' ),
 			'deactivate' => array( 'POST', 'deactivate' ),
 			'check'      => array( 'GET,POST', 'check' ),
-			'update'     => array( 'GET', 'update' ),
+			'update'     => array( 'GET,POST', 'update' ),
 			'download'   => array( 'GET', 'download' ),
 		);
 		foreach ( $routes as $route => [ $methods, $cb ] ) {

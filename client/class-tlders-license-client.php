@@ -107,7 +107,7 @@ if ( ! class_exists( 'TLDers_License_Client' ) ) {
 			if ( '' === $key ) {
 				return new WP_Error( 'tlders_lc_no_key', 'No license key.' );
 			}
-			$res = $this->request( 'check', array( 'key' => $key ) );
+			$res = $this->request( 'check', array( 'key' => $key ), 'POST' );
 			if ( is_wp_error( $res ) ) {
 				if ( 'tlders_lm_invalid' === $res->get_error_code() ) {
 					update_option( $this->key( 'status' ), array( 'valid' => false, 'status' => 'invalid', 'activated' => false, 'checked' => time() ), false );
@@ -168,7 +168,7 @@ if ( ! class_exists( 'TLDers_License_Client' ) ) {
 			$cache = $this->key( 'info' );
 			$info  = $force ? false : get_transient( $cache );
 			if ( false === $info ) {
-				$info = $this->request( 'update', array( 'key' => $this->license_key() ) );
+				$info = $this->request( 'update', array( 'key' => $this->license_key() ), 'POST' );
 				if ( is_wp_error( $info ) ) {
 					set_transient( $cache, array( 'error' => $info->get_error_message() ), HOUR_IN_SECONDS );
 					return null;

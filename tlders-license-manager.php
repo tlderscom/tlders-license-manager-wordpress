@@ -3,7 +3,7 @@
  * Plugin Name:       TLDers License Manager
  * Plugin URI:        https://tlders.com/
  * Description:       Sell your own plugins and themes: license keys, site activation limits, expiry, and automatic updates delivered to your customers' dashboards. Optional WooCommerce integration.
- * Version:           0.2.0
+ * Version:           0.2.1
  * Requires at least: 6.5
  * Requires PHP:      8.0
  * Requires Plugins:  tlders-core
@@ -14,7 +14,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'TLDERS_LM_VERSION', '0.2.0' );
+define( 'TLDERS_LM_VERSION', '0.2.1' );
 
 add_action(
 	'tlders_core_loaded',
