@@ -13,8 +13,8 @@ if ( ! get_option( 'tlders_delete_data' ) ) {
 }
 
 global $wpdb;
-foreach ( $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = %s", 'tlders_product' ) ) as $id ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-	wp_delete_post( (int) $id, true );
+foreach ( $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = %s", 'tlders_product' ) ) as $tlders_id ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	wp_delete_post( (int) $tlders_id, true );
 }
 $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}tlders_licenses" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}tlders_activations" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared

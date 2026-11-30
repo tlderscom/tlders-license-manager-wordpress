@@ -2,10 +2,10 @@
 Contributors: tlders
 Tags: license, license keys, software licensing, updates, woocommerce
 Requires at least: 6.5
-Tested up to: 6.9
+Tested up to: 7.1
 Requires PHP: 8.0
 Requires Plugins: tlders-core
-Stable tag: 0.2.1
+Stable tag: 0.2.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -37,6 +37,9 @@ Licenses and activations live in their own tables. Deleting the plugin keeps the
 This plugin does not connect to any external service. Your customers' sites connect to your site to activate licenses and check for updates; they send the license key, site address, plugin slug and version.
 
 == Changelog ==
+
+= 0.2.2 =
+* Tested with WordPress 7.1. Code fixes found by Plugin Check.
 
 = 0.2.0 =
 * New: filters and actions for TLDers Pro (product fields, update info, download package, license requests, customer portal).

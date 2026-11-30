@@ -39,7 +39,7 @@ final class WooCommerce {
 
 	public function save( int $post_id ): void {
 		// Nonce checked by WooCommerce before this action runs.
-		$value = (int) ( $_POST[ self::META ] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification
+		$value = (int) sanitize_text_field( wp_unslash( $_POST[ self::META ] ?? '0' ) ); // phpcs:ignore WordPress.Security.NonceVerification
 		$value && Api::PRODUCT === get_post_type( $value ) ? update_post_meta( $post_id, self::META, $value ) : delete_post_meta( $post_id, self::META );
 	}
 

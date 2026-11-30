@@ -150,7 +150,7 @@ final class Module extends \TLDers\Core\Module {
 		} elseif ( 'tlders_licenses' === $col ) {
 			global $wpdb;
 			$n = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . Store::licenses() . ' WHERE product_id = %d', $post_id ) ); // phpcs:ignore
-			printf( '<a href="%s">%d</a>', esc_url( admin_url( 'admin.php?page=tlders-licenses&product=' . $post_id ) ), $n );
+			printf( '<a href="%s">%d</a>', esc_url( admin_url( 'admin.php?page=tlders-licenses&product=' . $post_id ) ), (int) $n );
 		}
 	}
 
@@ -248,12 +248,13 @@ final class Module extends \TLDers\Core\Module {
 	public function handle_create(): void {
 		$this->guard( 'tlders_lm_create' );
 		// phpcs:disable WordPress.Security.NonceVerification -- checked in guard().
-		$product = (int) ( $_POST['product'] ?? 0 );
+		$product = (int) sanitize_text_field( wp_unslash( $_POST['product'] ?? '0' ) );
 		$email   = sanitize_email( wp_unslash( $_POST['email'] ?? '' ) );
 		$name    = sanitize_text_field( wp_unslash( $_POST['name'] ?? '' ) );
-		$limit   = '' === trim( (string) ( $_POST['limit'] ?? '' ) ) ? null : max( 0, (int) $_POST['limit'] );
+		$limit   = sanitize_text_field( wp_unslash( $_POST['limit'] ?? '' ) );
+		$limit   = '' === $limit ? null : max( 0, (int) $limit );
 		$expires = null;
-		if ( '' !== trim( (string) ( $_POST['expires'] ?? '' ) ) ) {
+		if ( '' !== sanitize_text_field( wp_unslash( $_POST['expires'] ?? '' ) ) ) {
 			[ $ok, $expires ] = self::posted_date( sanitize_text_field( wp_unslash( $_POST['expires'] ) ) );
 			if ( ! $ok ) {
 				$this->back( array( 'tlders_msg' => 'date' ) );
@@ -270,7 +271,7 @@ final class Module extends \TLDers\Core\Module {
 	public function handle_edit(): void {
 		$this->guard( 'tlders_lm_edit' );
 		// phpcs:disable WordPress.Security.NonceVerification -- checked in guard().
-		$id = (int) ( $_POST['license'] ?? 0 );
+		$id = (int) sanitize_text_field( wp_unslash( $_POST['license'] ?? '0' ) );
 		if ( ! Store::get( $id ) ) {
 			$this->back( array( 'tlders_msg' => 'error' ) );
 		}
@@ -281,8 +282,8 @@ final class Module extends \TLDers\Core\Module {
 		Store::update(
 			$id,
 			array(
-				'status'           => 'disabled' === ( $_POST['status'] ?? '' ) ? 'disabled' : 'active',
-				'activation_limit' => max( 0, (int) ( $_POST['limit'] ?? 1 ) ),
+				'status'           => 'disabled' === sanitize_key( wp_unslash( $_POST['status'] ?? '' ) ) ? 'disabled' : 'active',
+				'activation_limit' => max( 0, (int) sanitize_text_field( wp_unslash( $_POST['limit'] ?? '1' ) ) ),
 				'expires_at'       => $expires,
 				'email'            => sanitize_email( wp_unslash( $_POST['email'] ?? '' ) ),
 				'name'             => sanitize_text_field( wp_unslash( $_POST['name'] ?? '' ) ),
@@ -299,7 +300,7 @@ final class Module extends \TLDers\Core\Module {
 	public function handle_delete(): void {
 		$this->guard( 'tlders_lm_delete' );
 		global $wpdb;
-		$id = (int) ( $_POST['license'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification
+		$id = (int) sanitize_text_field( wp_unslash( $_POST['license'] ?? '0' ) ); // phpcs:ignore WordPress.Security.NonceVerification
 		$wpdb->delete( Store::activations(), array( 'license_id' => $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		$wpdb->delete( Store::licenses(), array( 'id' => $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		$this->back( array( 'tlders_msg' => 'deleted' ) );
@@ -307,7 +308,7 @@ final class Module extends \TLDers\Core\Module {
 
 	public function handle_unsite(): void {
 		$this->guard( 'tlders_lm_unsite' );
-		$id = (int) ( $_POST['license'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification
+		$id = (int) sanitize_text_field( wp_unslash( $_POST['license'] ?? '0' ) ); // phpcs:ignore WordPress.Security.NonceVerification
 		Store::remove_site( $id, sanitize_text_field( wp_unslash( $_POST['site'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.NonceVerification
 		$this->back( array( 'license' => $id, 'tlders_msg' => 'unsite' ) );
 	}
@@ -325,7 +326,7 @@ final class Module extends \TLDers\Core\Module {
 		Store::maybe_upgrade();
 		// phpcs:disable WordPress.Security.NonceVerification -- read-only screen parameters.
 		$msg = sanitize_key( $_GET['tlders_msg'] ?? '' );
-		$id  = (int) ( $_GET['license'] ?? 0 );
+		$id  = (int) sanitize_text_field( wp_unslash( $_GET['license'] ?? '0' ) );
 		// phpcs:enable
 		$notices = array(
 			'created' => array( 'success', __( 'License created.', 'tlders-license-manager' ) ),
@@ -352,7 +353,7 @@ final class Module extends \TLDers\Core\Module {
 		$products = self::products();
 		// phpcs:disable WordPress.Security.NonceVerification
 		$q       = sanitize_text_field( wp_unslash( $_GET['s'] ?? '' ) );
-		$filter  = (int) ( $_GET['product'] ?? 0 );
+		$filter  = (int) sanitize_text_field( wp_unslash( $_GET['product'] ?? '0' ) );
 		// phpcs:enable
 		$rows = Store::search( $q, 200 );
 		if ( $filter ) {
