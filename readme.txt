@@ -5,7 +5,7 @@ Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.0
 Requires Plugins: tlders-core
-Stable tag: 0.2.2
+Stable tag: 0.2.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -37,6 +37,10 @@ Licenses and activations live in their own tables. Deleting the plugin keeps the
 This plugin does not connect to any external service. Your customers' sites connect to your site to activate licenses and check for updates; they send the license key, site address, plugin slug and version.
 
 == Changelog ==
+
+= 0.2.3 =
+* Fix: real domains such as test.com or dev.to no longer count as development sites.
+* Fix: activations sent at the same moment can no longer pass the site limit.
 
 = 0.2.2 =
 * Tested with WordPress 7.1. Code fixes found by Plugin Check.

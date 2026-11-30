@@ -163,6 +163,39 @@ final class Store {
 		$wpdb->insert( self::activations(), array( 'license_id' => $license_id, 'site' => $site, 'dev' => $dev ? 1 : 0, 'activated_at' => $now, 'last_seen' => $now ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	}
 
+	/**
+	 * Activate a site unless that would pass the limit. A named database lock per license stops
+	 * two sites that activate at the same moment from both taking the last place.
+	 *
+	 * @return string added|limit|busy
+	 */
+	public static function claim_site( int $license_id, string $site, bool $dev, int $limit ): string {
+		global $wpdb;
+		$lock   = 'tlders_lm_' . md5( DB_NAME . self::licenses() ) . '_' . $license_id;
+		$quiet  = $wpdb->suppress_errors( true );
+		$locked = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 10)', $lock ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->suppress_errors( $quiet );
+		if ( '0' === (string) $locked ) {
+			return 'busy'; // NULL means the database has no named locks (SQLite): carry on without one.
+		}
+		try {
+			$existing = self::find_site( $license_id, $site );
+			if ( $existing ) {
+				self::touch_site( (int) $existing['id'] );
+				return 'added';
+			}
+			if ( ! $dev && $limit > 0 && self::counted( $license_id ) >= $limit ) {
+				return 'limit';
+			}
+			self::add_site( $license_id, $site, $dev );
+			return 'added';
+		} finally {
+			if ( $locked ) {
+				$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			}
+		}
+	}
+
 	public static function touch_site( int $activation_id ): void {
 		global $wpdb;
 		$wpdb->update( self::activations(), array( 'last_seen' => gmdate( 'Y-m-d H:i:s' ) ), array( 'id' => $activation_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery

@@ -58,7 +58,16 @@ final class Api {
 	/** Local and staging sites don't use up activations. */
 	public static function is_dev( string $site ): bool {
 		$host = explode( '/', $site )[0];
-		return (bool) preg_match( '/^(localhost|127\.0\.0\.1|\[?::1\]?)(:\d+)?$|\.(local|test|localhost|invalid|example)$|^(staging|stage|dev|test)\.|\.(staging|stage)\.|\.wpengine\.com$|\.kinsta\.cloud$|\.instawp\.xyz$/i', $host );
+		if ( preg_match( '/^(localhost|127\.0\.0\.1|\[?::1\]?)(:\d+)?$|\.(local|test|localhost|invalid|example)$|\.(wpengine\.com|kinsta\.cloud|instawp\.xyz)$/i', $host ) ) {
+			return true;
+		}
+		// "staging.shop.com" is a staging copy; "test.com", "dev.to" or "test.co.uk" is somebody's real website,
+		// so a staging name only counts when it comes before the registered domain.
+		$labels = explode( '.', strtolower( $host ) );
+		$n      = count( $labels );
+		$second = $n > 2 && 2 === strlen( $labels[ $n - 1 ] ) && preg_match( '/^(com|co|net|org|ac|gov|edu|or|ne|in|gen|ltd|plc|me|nom|nic|firm|ind|web)$/', $labels[ $n - 2 ] );
+		$sub    = array_slice( $labels, 0, max( 0, $n - ( $second ? 3 : 2 ) ) );
+		return $sub && ( in_array( $sub[0], array( 'staging', 'stage', 'dev', 'test' ), true ) || array_intersect( $sub, array( 'staging', 'stage' ) ) );
 	}
 
 	public function product( int $id ): ?array {
@@ -115,17 +124,15 @@ final class Api {
 			return $res;
 		}
 		[ $license, $product, $site ] = $res;
-		$existing = Store::find_site( (int) $license['id'], $site );
-		if ( $existing ) {
-			Store::touch_site( (int) $existing['id'] );
-		} else {
-			$dev   = $this->module->setting( 'dev_free' ) && self::is_dev( $site );
-			$limit = (int) $license['activation_limit'];
-			if ( ! $dev && $limit > 0 && Store::counted( (int) $license['id'] ) >= $limit ) {
-				/* translators: %d limit */
-				return new WP_Error( 'tlders_lm_limit', sprintf( _n( 'This license is already active on %d site. Deactivate it there first.', 'This license is already active on %d sites. Deactivate one of them first.', $limit, 'tlders-license-manager' ), $limit ), array( 'status' => 409 ) );
-			}
-			Store::add_site( (int) $license['id'], $site, $dev );
+		$dev    = $this->module->setting( 'dev_free' ) && self::is_dev( $site );
+		$limit  = (int) $license['activation_limit'];
+		$result = Store::claim_site( (int) $license['id'], $site, (bool) $dev, $limit );
+		if ( 'limit' === $result ) {
+			/* translators: %d limit */
+			return new WP_Error( 'tlders_lm_limit', sprintf( _n( 'This license is already active on %d site. Deactivate it there first.', 'This license is already active on %d sites. Deactivate one of them first.', $limit, 'tlders-license-manager' ), $limit ), array( 'status' => 409 ) );
+		}
+		if ( 'busy' === $result ) {
+			return new WP_Error( 'tlders_lm_busy', __( 'The license server is busy. Please try again in a moment.', 'tlders-license-manager' ), array( 'status' => 503 ) );
 		}
 		do_action( 'tlders_lm_request', 'activate', $license, $product, $site, $r );
 		return $this->summary( $license, $product, $site );
